@@ -16,7 +16,7 @@ function connectionPanel(){
  return `<section class=liveCard><h2>Live event</h2>
  <div class=row><b id=liveDetail></b><button onclick="wake(true)">Refresh now</button><button onclick="pauseTBA()">${feed?'Stop TBA updates':'Start TBA updates'}</button></div>
  <p>Import with a TBA read key once on the strategy laptop. While this tab is open, scores refresh every 30 seconds, rankings every minute and the schedule every two minutes.</p>
- <details open><summary>Team sync · Convex | Direct v9.5</summary>
+ <details open><summary>Team sync · Convex | Direct v9.6</summary>
  <p>Use one host per event. Connect only to your team’s deployment. Connecting shares match reports, routes, scout names and pit notes. Robot photos and personal picklists stay on each device.</p>
  <div class=grid><label>Deployment URL<input id=cloudUrl type=url placeholder="https://your-team.convex.cloud" value="${esc(room?.url||localStorage.gryphonCloud||'https://adventurous-antelope-89.convex.cloud')}"></label>
  <label>Event<input id=cloudEvent value="${x.key===config.demo?'':esc(x.key)}" placeholder="Enter event key"></label>
@@ -231,4 +231,4 @@ if(typeof setInterval==='function'){
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()})
 }
 
-</script><script src="charts.js?v=95"></script><script src="storage.js"></script><script src="install.js?v=93"></script></html>
+</script><script src="charts.js?v=96"></script><script src="storage.js"></script><script src="install.js?v=93"></script></html>

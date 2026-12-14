@@ -1,7 +1,7 @@
 ﻿let chartMode=0,chartKey='',focusNumber='',metricIndex=2
 function charts(){
  if(chartKey!==x.key){
-   chartKey=x.key;scoreSource='auto'
+   trendFilter='';chartKey=x.key;scoreSource='auto'
    chartMode=x.key===config.demo?0:6
    focusNumber=config.home
    metricIndex=2
@@ -87,9 +87,9 @@ function renderCharts(event){
  const target=$('view')
  target.innerHTML='<div class="hero"><small>GRYPHON / ANALYTICS</small><h1>'+(simulated?'Simulated matches':esc(x.key))+'</h1><p>'+alliance.size+' teams with official results &nbsp; / &nbsp; '+Object.keys(x.reports).length+' reports saved &nbsp; / &nbsp; '+scoutRows.reduce((a,r)=>a+r.v.length,0)+' scored reports</p><p>'+(simulated?'Practice data':(x.refreshed?'Event data refreshed '+esc(new Date(x.refreshed).toLocaleString()):'Saved event data'))+'</p><button onclick="go(5)">Change event in Setup</button></div>'+modes+'<div class=row>'+[6,0,1,2,3,4,5].map(i=>{const n=names[i];return '<button aria-pressed="'+(i===chartMode)+'" class="'+(i===chartMode?'blue':'')+'" onclick="chartMode='+i+';charts()">'+n+'</button>'}).join('')+'</div><section><h2>'+names[chartMode]+'</h2><p>'+tips[chartMode]+'</p><div id=plot></div><p id=detail aria-live=polite>Tap a mark for details. Green diamonds identify '+home+'. * Fewer than six scores.</p></section>'
  const plot=$('plot')
- if(official&&chartMode===2){plot.innerHTML=officialMetrics();$('detail').textContent='';return}
- if(chartMode===6){plot.innerHTML=eventChart(scoutRows);$('detail').textContent='';return}
- if(!rows.length){plot.textContent=official?'No completed qualification results yet. Import or refresh the event in Setup.':'No scored matches yet. In Setup, assign point values to the scoring questions and complete the reports. Select the demo event in Setup to explore the graphs.';return}
+ if(official&&chartMode===2){plot.innerHTML=officialMetrics();bindChartTips(plot);$('detail').textContent='';return}
+ if(chartMode===6){plot.innerHTML=eventChart(scoutRows);bindChartTips(plot);$('detail').textContent='';return}
+ if(!rows.length&&chartMode!==4){plot.textContent=official?'No completed qualification results yet. Import or refresh the event in Setup.':'No scored matches yet. In Setup, assign point values to the scoring questions and complete the reports. Select the demo event in Setup to explore the graphs.';return}
  const fmt=v=>v.toFixed(1),color=r=>r.n===home?'#387914':'#2164ad'
  const label=r=>r.n+(r.v.length<6?'*':'')
  const T=(a,b,t,size=14,c='#293849',anchor='start')=>'<text x="'+a+'" y="'+b+'" font-size="'+size+'" fill="'+c+'" text-anchor="'+anchor+'">'+esc(t)+'</text>'
@@ -124,7 +124,7 @@ function renderCharts(event){
  if(chartMode===2)out+=keys.map((k,i)=>'<b style="border-bottom:4px solid '+cols[i]+';margin-right:12px">'+k+'</b>').join('')
  data.forEach((r,i)=>{
  const y=44+34*i,c=color(r)
- let title=label(r),body=T(6,y+5,label(r),15,c)
+ let title=r.n.includes(' + ')?'Teams '+home+' + '+r.n:label(r),body=T(6,y+5,label(r),15,c)
  if(chartMode===2){
  let pos=0,neg=0
  r.parts.forEach((v,j)=>{let a=v>=0?pos:neg;if(v>=0)pos+=v;else neg+=v
@@ -142,15 +142,18 @@ function renderCharts(event){
  })
  out+='<div style="overflow:auto">'+svg(bottom+35,s+T(350,bottom+19,official&&chartMode===5?'Margin (points)':official?'Alliance points per match':'Points per match',14,undefined,'middle'))+'</div>'
  }else if(chartMode===4){
- const top=rows.slice(0,12),h=rows.find(r=>r.n===home)
- if(h&&!top.includes(h))top.push(h)
- out='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr));gap:12px">'+top.map(r=>{
+ const byTeam=new Map(rows.map(r=>[r.n,r]))
+ const top=Object.keys(x.teams).sort((a,b)=>(b===home)-(a===home)||a-b).map(n=>byTeam.get(n)||{n,v:[]})
+ out='<div class=row style="margin-bottom:16px"><input id=trendSearch type=search placeholder="Find team number or name" aria-label="Find team number or name" value="'+esc(trendFilter)+'" oninput="filterTrends()" style="max-width:320px"><button onclick="document.getElementById(&quot;trendSearch&quot;).value=&quot;&quot;;filterTrends()">Clear</button><b id=trendCount></b></div>'
+ out+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px">'+top.map(r=>{
+ const card='<article data-trend="'+esc(r.n)+'" style="min-width:0;border:1px solid '+(r.n===home?'#76b943':'#dbe2de')+';border-radius:12px;padding:10px;overflow:auto"><b>'+esc(r.n)+' &middot; '+esc(x.teams[r.n].name)+'</b>'
+ if(!r.v.length)return card+'<p>'+(official?'No completed qualification matches yet.':'No scored reports yet. Check the scoring weights in Setup.')+'</p></article>'
  const X=q=>35+235*(q-1)/Math.max(1,r.rr.at(-1).q-1),Y=v=>120-88*(v-base)/(max-base)
- let line=T(8,17,label(r)+' / points',14,color(r))+L(35,30,35,120)+L(35,120,275,120)+T(1,34,+fmt(max),11)+T(1,120,+fmt(base),11)+T(35,140,'Q1',12)+T(265,140,'Q'+r.rr.at(-1).q,12,undefined,'end')
+ let dots='',line=T(8,17,(official?'Alliance':'Robot')+' pts / '+r.v.length+' matches'+(r.v.length<6?'*':''),14,color(r))+L(35,30,35,120)+L(35,120,275,120)+T(1,34,+fmt(max),11)+T(1,120,+fmt(base),11)+T(35,140,'Q1',12)+T(265,140,'Q'+r.rr.at(-1).q,12,undefined,'end')
  r.rr.forEach((m,i)=>{let a=X(m.q),b=Y(r.v[i])
  if(i>=3)line+=L(X(r.rr[i-1].q),Y(avg(r.v.slice(i-3,i))),a,Y(avg(r.v.slice(i-2,i+1))),'#142333',2)
- line+=group(label(r)+' Q'+m.q+' / '+fmt(r.v[i])+' pts',mark(r,a,b))})
- return svg(150,line,290)
+ dots+=group(label(r)+' / Q'+m.q+' / '+fmt(r.v[i])+(official?' alliance pts':' robot pts')+(i>=2?' / Last 3: '+fmt(avg(r.v.slice(i-2,i+1))):''),dot(a,b,'transparent',11)+mark(r,a,b))})
+ return card+svg(150,line+dots,290)+'</article>'
  }).join('')+'</div>'
  }else{
  const rank=chartMode===3,teams=rows.filter(r=>!rank||r.rank>0)
@@ -175,7 +178,7 @@ function renderCharts(event){
  out='<div style="overflow:auto">'+svg(395,s)+'</div>'
  }
  plot.innerHTML=out
- for(const el of plot.querySelectorAll('[data-tip]'))el.onclick=el.onfocus=el.onmouseenter=()=>{$('detail').textContent=el.getAttribute('data-tip')}
+ bindChartTips(plot);if(chartMode===4)filterTrends()
 }
 
 
@@ -203,8 +206,8 @@ function resultsGraph(n,data){
  for(const [i,m] of matches.entries()){
   const pos=30+i*(width-45)/matches.length
   const height=v=>v*136/max
-  const label='Q'+m.q+' / '+n+' alliance '+m.official+' / opponent '+m.against
-  bars+='<g><title>'+esc(label)+'</title>'
+  const label=n+' / Q'+m.q+' / alliance '+m.official+' / opponent '+m.against
+  bars+='<g tabindex="0" role="button" data-tip="'+esc(label)+'" aria-label="'+esc(label)+'"><title>'+esc(label)+'</title>'
   for(const [j,v] of [m.official,m.against].entries()){
    const y=167-height(v),a=pos+j*27
    bars+='<rect x="'+a+'" y="'+y+'" height="'+height(v)+'" width="24" rx="2" fill="'+(j?'#526780':'#438222')+'"/><text x="'+(a+12)+'" y="'+(y-5)+'">'+v+'</text>'
@@ -222,5 +225,58 @@ function officialMetrics(){
  const f=cols[metricIndex],value=n=>f.get(x.teams[n],n)
  const order=keys.filter(n=>Number.isFinite(value(n))).sort((a,b)=>value(b)-value(a)||x.teams[a].rank-x.teams[b].rank||a-b)
  const limit=Math.max(1,...order.map(value))
- return '<label>Standings metric<select onchange="metricIndex=Number(this.value);charts()">'+fields.map(i=>'<option value="'+i+'" '+(metricIndex===i?'selected':'')+'>'+esc(cols[i].title)+'</option>').join('')+'</select></label><p>Highest values first. Labels and units follow the event standings.</p>'+order.map(n=>'<div style="display:grid;grid-template-columns:74px 1fr 70px;gap:6px;align-items:center;margin:9px 0"><b>'+(n===config.home?'&#9670; ':'')+esc(n)+'</b><svg width="100%" height="16"><rect width="'+Math.max(0,value(n)/limit*100)+'%" height="16" rx="3" fill="'+(n===config.home?'#387914':'#2164ad')+'"/></svg><span>'+esc(cellText(f,x.teams[n],n))+'</span></div>').join('')
+ return '<label>Standings metric<select onchange="metricIndex=Number(this.value);charts()">'+fields.map(i=>'<option value="'+i+'" '+(metricIndex===i?'selected':'')+'>'+esc(cols[i].title)+'</option>').join('')+'</select></label><p>Highest values first. Labels and units follow the event standings.</p>'+order.map(n=>'<div style="display:grid;grid-template-columns:74px 1fr 70px;gap:6px;align-items:center;margin:9px 0"><b>'+(n===config.home?'&#9670; ':'')+esc(n)+'</b><svg tabindex="0" role="button" data-tip="'+esc(n+' / '+f.title+' '+cellText(f,x.teams[n],n))+'" width="100%" height="16"><rect width="'+Math.max(0,value(n)/limit*100)+'%" height="16" rx="3" fill="'+(n===config.home?'#387914':'#2164ad')+'"/></svg><span>'+esc(cellText(f,x.teams[n],n))+'</span></div>').join('')
 }
+
+let trendFilter=''
+function filterTrends(){
+ const input=$('trendSearch')
+ if(!input)return
+ trendFilter=input.value
+ const query=trendFilter.trim().toLowerCase()
+ const cards=$('plot').querySelectorAll('[data-trend]')
+ let count=0
+ for(const card of cards){
+   const n=card.getAttribute('data-trend')
+   const show=(n+' '+x.teams[n].name).toLowerCase().includes(query)
+   card.hidden=!show
+   if(show)count++
+ }
+ $('trendCount').textContent=count?count+' of '+cards.length+' teams':'No matching teams'
+}
+function bindChartTips(plot){
+ const tip=document.createElement('div')
+ tip.hidden=true
+ tip.id='chartTip'
+ tip.setAttribute('role','status')
+ tip.style.cssText='position:fixed;z-index:9999;pointer-events:none;max-width:min(280px,calc(100vw - 24px));background:#17251c;color:white;padding:10px 14px;border-radius:10px;box-shadow:0 4px 16px #0003;border-left:4px solid #76b943;font-size:14px;line-height:1.5'
+ plot.appendChild(tip)
+ function show(el,e){
+   const text=el.getAttribute('data-tip')
+   const id=text.match(/^\d+/)?.[0]
+   const title=id?'Team '+id+' · '+(x.teams[id]?.name||''):text.split(' / ')[0]
+   tip.innerHTML='<b style="display:block;color:#bce996">'+esc(title)+'</b>'+esc(id?text.slice(id.length).replace(/^\*?\s*\/?\s*/,''):text.slice(title.length+3))
+   tip.hidden=false
+   const box=el.getBoundingClientRect()
+   const mouse=e&&e.clientX!==undefined&&(e.clientX||e.clientY)
+   const a=mouse?e.clientX:box.left+box.width/2
+   const b=mouse?e.clientY:box.top+box.height/2
+   tip.style.left=Math.max(10,Math.min(innerWidth-tip.offsetWidth-10,a-tip.offsetWidth/2))+'px'
+   tip.style.top=Math.max(8,Math.min(innerHeight-tip.offsetHeight-8,b>tip.offsetHeight+25?b-tip.offsetHeight-18:b+18))+'px'
+ }
+ for(const el of plot.querySelectorAll('[data-tip]')){
+   el.style.cursor='pointer'
+   el.onclick=el.onfocus=e=>show(el,e)
+   el.onpointerenter=e=>{if(e.pointerType==='mouse')show(el,e)}
+   el.onpointerleave=e=>{if(e.pointerType==='mouse')tip.hidden=true}
+   el.onblur=()=>tip.hidden=true
+   el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();show(el)}}
+ }
+}
+function hideChartTip(){
+ const el=$('chartTip')
+ if(el)el.hidden=true
+}
+document.addEventListener('scroll',hideChartTip,true)
+document.addEventListener('pointerdown',hideChartTip,true)
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideChartTip()})
