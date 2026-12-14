@@ -1,5 +1,5 @@
 const prefix = "gryphon:" + self.registration.scope;
-const version = prefix + "v9.4";
+const version = prefix + "v9.5";
 const assets = [
   "./",
   "index.html", "direct.html",
@@ -17,8 +17,8 @@ const assets = [
   "board.js",
   "transfer.js",
   "insights.js",
-  "app.js?v=94", "charts.js?v=94",
-  "storage.js","live.js?v=94",
+  "app.js?v=94", "charts.js?v=95",
+  "storage.js","live.js?v=95",
   "install.js?v=93",
   "manifest.webmanifest",
   "logo.png",

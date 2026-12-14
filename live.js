@@ -5,7 +5,7 @@ function connectionPanel(){
  return `<section class=liveCard><h2>Live event</h2>
  <div class=row><b id=liveDetail></b><button onclick="wake(true)">Refresh now</button><button onclick="pauseTBA()">${feed?'Stop TBA updates':'Start TBA updates'}</button></div>
  <p>Import with a TBA read key once on the strategy laptop. While this tab is open, scores refresh every 30 seconds, rankings every minute and the schedule every two minutes.</p>
- <details ${room?'open':''}><summary>Team sync · Convex | v9.4</summary>
+ <details ${room?'open':''}><summary>Team sync · Convex | v9.5</summary>
  <p>Use one host per event. Connect only to your team’s deployment. Connecting shares match reports, routes, scout names and pit notes. Robot photos and personal picklists stay on each device.</p>
  <div class=grid><label>Deployment URL<input id=cloudUrl type=url placeholder="https://your-team.convex.cloud" value="${esc(room?.url||localStorage.gryphonCloud||'https://adventurous-antelope-89.convex.cloud')}"></label>
  <label>Event<input id=cloudEvent value="${x.key===config.demo?'':esc(x.key)}" placeholder="Enter event key"></label>

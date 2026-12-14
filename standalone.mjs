@@ -35,4 +35,4 @@ const html = read("index.html")
       read("vendor/jsQR-LICENSE.txt") +
       "</script></html>",
   );
-writeFileSync(new URL("../Gryphon-v9.4.html", import.meta.url), html);
+writeFileSync(new URL("../Gryphon-v9.5.html", import.meta.url), html);

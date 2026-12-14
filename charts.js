@@ -1,7 +1,7 @@
 ﻿let chartMode=0,chartKey='',focusNumber='',metricIndex=2
 function charts(){
  if(chartKey!==x.key){
-   chartKey=x.key
+   chartKey=x.key;scoreSource='auto'
    chartMode=x.key===config.demo?0:6
    focusNumber=config.home
    metricIndex=2
@@ -35,10 +35,11 @@ function eventChart(rows){
  html+='</div><h3>'+esc(n)+' &middot; '+esc(team.name)+'</h3><div style="display:flex;gap:12px 22px;flex-wrap:wrap">'
  for(const col of cols.filter((c,i)=>i!==1))html+='<div><small>'+esc(col.title)+'</small><br><b>'+esc(cellText(col,team,n))+'</b></div>'
  html+='</div>'
+ html+=resultsGraph(n,data)
  const available=f?keys.filter(k=>Number.isFinite(f.get(x.teams[k],k))):[]
  if(available.length){
    const val=k=>f.get(x.teams[k],k)
-   available.sort((a,b)=>(metricIndex===0?1:-1)*(val(a)-val(b))||a-b)
+   available.sort((a,b)=>(metricIndex===0?1:-1)*(val(a)-val(b))||x.teams[a].rank-x.teams[b].rank||a-b)
    const limit=Math.max(1,...available.map(k=>Math.abs(val(k))))
    html+='<h3>'+esc(f.title)+' by team</h3><p>Sorted by the selected standings metric. Scouted points are individual estimates. * Fewer than six scored reports.</p><div class=scroll style="max-height:390px"><table style="width:100%"><thead><tr><th>Team</th><th>Rank</th><th style="min-width:150px">'+esc(f.title)+'</th><th>Scouted pts / match</th><th>Reports scored</th></tr></thead><tbody>'
    for(const k of available){
@@ -55,25 +56,40 @@ function eventChart(rows){
 function renderCharts(event){
  const home=String(config.home),avg=a=>a.reduce((s,n)=>s+n,0)/a.length
  function pct(a,f){const v=[...a].sort((a,b)=>a-b),i=(v.length-1)*f;return v[Math.floor(i)]+(i%1)*(v[Math.ceil(i)]-v[Math.floor(i)])}
- const rows=[]
+ const alliance=officialSeries(chartMode===5)
+ const simulated=x.key===config.demo
+ const official=!simulated&&(scoreSource==='tba'||(scoreSource==='auto'&&alliance.size>0))
+ const scoutRows=[]
  for(const n of Object.keys(x.teams)){
  const rr=Object.values(x.reports).filter(r=>String(r.n)===n&&Number.isFinite(points(r))).sort((a,b)=>a.q-b.q)
  if(!rr.length)continue
  const v=rr.map(points),m=avg(v)
- rows.push({n,v,rr,m,rank:+x.teams[n].rank,med:pct(v,.5),sd:Math.sqrt(avg(v.map(t=>(t-m)**2))),parts:['auto','teleop','end','post'].map(k=>avg(rr.map(r=>phaseScore(r,k)??0)))})
+ scoutRows.push({n,v,rr,m,rank:+x.teams[n].rank,med:pct(v,.5),sd:Math.sqrt(avg(v.map(t=>(t-m)**2))),parts:['auto','teleop','end','post'].map(k=>avg(rr.map(r=>phaseScore(r,k)??0)))})
  }
+ const rows=official&&chartMode!==6?[...alliance].map(([n,rr])=>{
+   rr.sort((a,b)=>a.q-b.q)
+   const v=rr.map(m=>m.score),m=avg(v)
+   return {n,v,rr,m,rank:+x.teams[n].rank,med:pct(v,.5),sd:Math.sqrt(avg(v.map(t=>(t-m)**2)))}
+ }):scoutRows
  rows.sort((a,b)=>b.m-a.m)
  rows.forEach((r,i)=>r.order=i+1)
  const names=['Strength','Consistency','Phase split','Rank vs. points','Trends','Alliance ranges']
  const tips=['Dot = median. Line = middle 50%. Ring = last three average.','Look toward the lower right for high scoring with less variation. Dashed lines mark event medians.','Average points per phase for the top 16 by mean. Zero-weight phases have no bar.','Higher is stronger. Rank 1 is on the right. Gap labels require all teams scored, six scores for the flagged team and a gap of eight places.','Dots show individual matches. The dark line averages three matches at a time.','Each pair joins '+home+'. Lines span the 10th to 90th percentile. Dots mark medians. Sorted by the lower bound.']
- const simulated=x.key===config.demo
+ if(official){
+  names.splice(0,6,'Alliance scores','Consistency','TBA metrics','Rank vs. score','Trends','Margins')
+  tips[2]='Compare official standings metrics, including auto fuel and tower averages when provided.'
+  tips[3]='Each point compares official rank with mean alliance score. Rank 1 is on the right.'
+  tips[5]='Alliance points minus opponent points. Lines show the middle 50% of margins, dots show medians. Negative values mean losses.'
+ }
  names.push(simulated?'Demo overview':'TBA overview')
  tips.push(simulated?'Simulated standings for practice. Choose an imported event in Setup to see TBA results.':'Standings and qualification results from the selected event. Points per robot come only from scouting reports.')
+ const modes=simulated?'':'<div class=row style="margin-bottom:12px"><button class="'+(official?'blue':'')+'" onclick="scoreSource=&quot;tba&quot;;charts()">TBA alliances</button><button class="'+(!official?'blue':'')+'" onclick="scoreSource=&quot;scout&quot;;if(chartMode===6)chartMode=0;charts()">Scouted robots</button></div><p>'+(official?'Each result belongs to an entire alliance. Partners and opponents affect every team’s numbers.':'Individual estimates use your scoring settings and completed reports.')+'</p>'
  const target=$('view')
- target.innerHTML='<div class="hero"><small>GRYPHON / ANALYTICS</small><h1>'+(simulated?'Simulated matches':esc(x.key))+'</h1><p>'+rows.length+' teams with scores &nbsp; / &nbsp; '+rows.reduce((a,r)=>a+r.v.length,0)+' scored reports</p><p>'+(simulated?'Practice data':(x.refreshed?'Event data refreshed '+esc(new Date(x.refreshed).toLocaleString()):'Saved event data'))+'</p><button onclick="go(5)">Change event in Setup</button></div><div class=row>'+[6,0,1,2,3,4,5].map(i=>{const n=names[i];return '<button aria-pressed="'+(i===chartMode)+'" class="'+(i===chartMode?'blue':'')+'" onclick="chartMode='+i+';charts()">'+n+'</button>'}).join('')+'</div><section><h2>'+names[chartMode]+'</h2><p>'+tips[chartMode]+'</p><div id=plot></div><p id=detail aria-live=polite>Tap a mark for details. Green diamonds identify '+home+'. * Fewer than six scores.</p></section>'
+ target.innerHTML='<div class="hero"><small>GRYPHON / ANALYTICS</small><h1>'+(simulated?'Simulated matches':esc(x.key))+'</h1><p>'+alliance.size+' teams with official results &nbsp; / &nbsp; '+Object.keys(x.reports).length+' reports saved &nbsp; / &nbsp; '+scoutRows.reduce((a,r)=>a+r.v.length,0)+' scored reports</p><p>'+(simulated?'Practice data':(x.refreshed?'Event data refreshed '+esc(new Date(x.refreshed).toLocaleString()):'Saved event data'))+'</p><button onclick="go(5)">Change event in Setup</button></div>'+modes+'<div class=row>'+[6,0,1,2,3,4,5].map(i=>{const n=names[i];return '<button aria-pressed="'+(i===chartMode)+'" class="'+(i===chartMode?'blue':'')+'" onclick="chartMode='+i+';charts()">'+n+'</button>'}).join('')+'</div><section><h2>'+names[chartMode]+'</h2><p>'+tips[chartMode]+'</p><div id=plot></div><p id=detail aria-live=polite>Tap a mark for details. Green diamonds identify '+home+'. * Fewer than six scores.</p></section>'
  const plot=$('plot')
- if(chartMode===6){plot.innerHTML=eventChart(rows);$('detail').textContent='';return}
- if(!rows.length){plot.textContent='No scored matches yet. In Setup, assign point values to the scoring questions and complete the reports. Select the demo event in Setup to explore the graphs.';return}
+ if(official&&chartMode===2){plot.innerHTML=officialMetrics();$('detail').textContent='';return}
+ if(chartMode===6){plot.innerHTML=eventChart(scoutRows);$('detail').textContent='';return}
+ if(!rows.length){plot.textContent=official?'No completed qualification results yet. Import or refresh the event in Setup.':'No scored matches yet. In Setup, assign point values to the scoring questions and complete the reports. Select the demo event in Setup to explore the graphs.';return}
  const fmt=v=>v.toFixed(1),color=r=>r.n===home?'#387914':'#2164ad'
  const label=r=>r.n+(r.v.length<6?'*':'')
  const T=(a,b,t,size=14,c='#293849',anchor='start')=>'<text x="'+a+'" y="'+b+'" font-size="'+size+'" fill="'+c+'" text-anchor="'+anchor+'">'+esc(t)+'</text>'
@@ -87,7 +103,8 @@ function renderCharts(event){
  if([0,2,5].includes(chartMode)){
  let data=rows.slice().sort((a,b)=>b.med-a.med),lo=base,hi=max
  if(chartMode===2){data=rows.slice(0,16);lo=Math.min(0,...data.map(r=>r.parts.filter(v=>v<0).reduce((a,b)=>a+b,0)));hi=Math.max(max,...data.map(r=>r.parts.filter(v=>v>0).reduce((a,b)=>a+b,0)))}
- if(chartMode===5){
+ if(chartMode===5&&official){lo=Math.min(lo,-1);hi=Math.max(hi,1)}
+ if(chartMode===5&&!official){
  const h=rows.find(r=>r.n===home),pool=rows.filter(r=>r!==h).slice(0,16)
  if(!h||pool.length<2){plot.textContent='Score '+home+' and at least two partners to simulate alliances.';return}
  let seed=5549
@@ -101,7 +118,7 @@ function renderCharts(event){
  lo=Math.min(...data.map(r=>r.low))-1;hi=Math.max(...data.map(r=>r.high))+1
  out='<p><b style="color:#387914">'+home+'</b> + two partners · 20,000 trials per pair. Assumes independent scores and ignores defense and shared scoring locations.</p>'
  }
- const left=chartMode===5?144:80,X=t=>left+(t-lo)/(hi-lo)*(616-left),bottom=35+data.length*34
+ const left=chartMode===5&&!official?144:80,X=t=>left+(t-lo)/(hi-lo)*(616-left),bottom=35+data.length*34
  for(let i=0;i<=5;i++){let v=lo+(hi-lo)*i/5;s+=L(X(v),25,X(v),bottom)+T(X(v),17,+fmt(v),13,undefined,'middle')}
  const cols=['#257de0','#f47230','#00b894','#f2a600'],keys=['A Auto','T Teleop','E Endgame','P Post']
  if(chartMode===2)out+=keys.map((k,i)=>'<b style="border-bottom:4px solid '+cols[i]+';margin-right:12px">'+k+'</b>').join('')
@@ -123,7 +140,7 @@ function renderCharts(event){
  }
  s+=group(title,'<rect x="0" y="'+(y-15)+'" width="699" height="31" fill="'+(r.n===home?'#eef8e6':'transparent')+'"/>'+body+T(685,y+5,fmt(chartMode===2?r.m:r.med),14,c,'end'))
  })
- out+='<div style="overflow:auto">'+svg(bottom+35,s+T(350,bottom+19,'Points per match',14,undefined,'middle'))+'</div>'
+ out+='<div style="overflow:auto">'+svg(bottom+35,s+T(350,bottom+19,official&&chartMode===5?'Margin (points)':official?'Alliance points per match':'Points per match',14,undefined,'middle'))+'</div>'
  }else if(chartMode===4){
  const top=rows.slice(0,12),h=rows.find(r=>r.n===home)
  if(h&&!top.includes(h))top.push(h)
@@ -148,7 +165,7 @@ function renderCharts(event){
  const used=[]
  for(const r of teams){
  const a=X(rank?r.rank:r.m),b=Y(rank?r.m:r.sd),gap=r.rank-r.order
- const flag=rank&&teams.length===Object.keys(x.teams).length&&r.v.length>=6&&Math.abs(gap)>=8?(gap>0?' Sleeper':' Overrated'):''
+ const flag=!official&&rank&&teams.length===Object.keys(x.teams).length&&r.v.length>=6&&Math.abs(gap)>=8?(gap>0?' Sleeper':' Overrated'):''
  let t=label(r)+flag,y=b-10
  while(used.some(([u,v])=>Math.abs(u-a)<55&&Math.abs(v-y)<15)&&y<330)y+=16
  used.push([a,y])
@@ -161,3 +178,49 @@ function renderCharts(event){
  for(const el of plot.querySelectorAll('[data-tip]'))el.onclick=el.onfocus=el.onmouseenter=()=>{$('detail').textContent=el.getAttribute('data-tip')}
 }
 
+
+let scoreSource='auto'
+function officialSeries(margins=false){
+ const series=new Map()
+ for(const m of x.schedule){
+  if(![m.red,m.blue].every(v=>Number.isFinite(v)&&v>=0))continue
+  m.teams.forEach((id,i)=>{
+   const n=String(id)
+   if(!x.teams[n])return
+   const own=i<3?m.red:m.blue,other=i<3?m.blue:m.red
+   if(!series.has(n))series.set(n,[])
+   series.get(n).push({q:m.q,score:margins?own-other:own,against:other})
+  })
+ }
+ return series
+}
+function resultsGraph(n,data){
+ const matches=data.filter(r=>r.official!=null&&r.against!=null)
+ if(!matches.length)return ''
+ const max=Math.max(1,...matches.flatMap(m=>[m.official,m.against]))
+ const width=Math.max(360,matches.length*66+48)
+ let bars=''
+ for(const [i,m] of matches.entries()){
+  const pos=30+i*(width-45)/matches.length
+  const height=v=>v*136/max
+  const label='Q'+m.q+' / '+n+' alliance '+m.official+' / opponent '+m.against
+  bars+='<g><title>'+esc(label)+'</title>'
+  for(const [j,v] of [m.official,m.against].entries()){
+   const y=167-height(v),a=pos+j*27
+   bars+='<rect x="'+a+'" y="'+y+'" height="'+height(v)+'" width="24" rx="2" fill="'+(j?'#526780':'#438222')+'"/><text x="'+(a+12)+'" y="'+(y-5)+'">'+v+'</text>'
+  }
+  bars+='<text x="'+(pos+25)+'" y="186">Q'+m.q+'</text></g>'
+ }
+ return '<h3>Qualification scores</h3><p>Left bar (green) = '+esc(n)+' alliance. Right bar = opponent. Scores include all three robots.</p><div style="overflow:auto"><svg role="img" aria-label="Alliance points by qualification match" viewBox="0 0 '+width+' 198" style="width:100%;min-width:'+width+'px;max-width:880px;font:12px sans-serif;text-anchor:middle;fill:#253446"><text x="34" y="14">Points</text><path d="M20 167 H'+width+'" stroke="#b4bfca"/>'+bars+'</svg></div>'
+}
+function officialMetrics(){
+ const cols=standingsData()
+ const keys=Object.keys(x.teams)
+ const fields=cols.map((f,i)=>i).filter(i=>i>1&&keys.some(n=>Number.isFinite(cols[i].get(x.teams[n],n))))
+ if(!fields.length)return '<p>No numeric standings yet. Refresh the event in Setup.</p>'
+ if(!fields.includes(metricIndex))metricIndex=fields[0]
+ const f=cols[metricIndex],value=n=>f.get(x.teams[n],n)
+ const order=keys.filter(n=>Number.isFinite(value(n))).sort((a,b)=>value(b)-value(a)||x.teams[a].rank-x.teams[b].rank||a-b)
+ const limit=Math.max(1,...order.map(value))
+ return '<label>Standings metric<select onchange="metricIndex=Number(this.value);charts()">'+fields.map(i=>'<option value="'+i+'" '+(metricIndex===i?'selected':'')+'>'+esc(cols[i].title)+'</option>').join('')+'</select></label><p>Highest values first. Labels and units follow the event standings.</p>'+order.map(n=>'<div style="display:grid;grid-template-columns:74px 1fr 70px;gap:6px;align-items:center;margin:9px 0"><b>'+(n===config.home?'&#9670; ':'')+esc(n)+'</b><svg width="100%" height="16"><rect width="'+Math.max(0,value(n)/limit*100)+'%" height="16" rx="3" fill="'+(n===config.home?'#387914':'#2164ad')+'"/></svg><span>'+esc(cellText(f,x.teams[n],n))+'</span></div>').join('')
+}
