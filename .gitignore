@@ -1,0 +1,10 @@
+.env*
+node_modules/
+site/
+convex/_generated/
+exports/
+*.csv
+*.json
+!package*.json
+!events/2026new.json
+!events/2026chcmp.json
