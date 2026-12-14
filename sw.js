@@ -1,8 +1,8 @@
 const prefix = "gryphon:" + self.registration.scope;
-const version = prefix + "v9.3";
+const version = prefix + "v9.4";
 const assets = [
   "./",
-  "index.html",
+  "index.html", "direct.html",
   "events/2026new.json",
   "events/2026chcmp.json",
   "style.css",
@@ -17,8 +17,8 @@ const assets = [
   "board.js",
   "transfer.js",
   "insights.js",
-  "app.js",
-  "storage.js","live.js?v=93",
+  "app.js?v=94", "charts.js?v=94",
+  "storage.js","live.js?v=94",
   "install.js?v=93",
   "manifest.webmanifest",
   "logo.png",
@@ -42,7 +42,7 @@ self.addEventListener("activate", (e) =>
   ),
 );
 self.addEventListener("fetch", (e) => {
-  if (e.request.mode === "navigate" && assets.slice(0,2).some(path => new URL(path,self.registration.scope).pathname === new URL(e.request.url).pathname)) {
+  if (e.request.mode === "navigate" && assets.slice(0,3).some(path => new URL(path,self.registration.scope).pathname === new URL(e.request.url).pathname)) {
     e.respondWith(fetch(e.request,{cache:"no-cache"}).then(r=>{if(!r.ok)throw Error("Unavailable");return r}).catch(()=>caches.open(version).then(c=>c.match("index.html"))));
     return;
   }

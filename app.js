@@ -6,7 +6,7 @@
       .replaceAll(">", "&gt;")
       .replaceAll('"', "&quot;")
       .replaceAll("'", "&#39;");
-const tabs = ["Rankings", "Matches", "Pits", "Strategy", "Picklist", "Setup"],
+const tabs = ["Rankings", "Matches", "Pits", "Strategy", "Picklist", "Setup", "Analytics"],
   tiers = [
     "First pick",
     "Second pick",
@@ -264,15 +264,16 @@ function go(p) {previewState=null;backgroundDirty=false;
   const navLeft = $("nav").scrollLeft;
   page = p;
   $("eventBtn").textContent = x.key + " ▾";
-  $("nav").innerHTML = tabs
+  // Keep saved screen IDs stable. Setup is 5, Analytics is 6.
+  $("nav").innerHTML = [0,1,2,3,4,6,5]
     .map(
-      (t, i) =>
+      (i) =>
         '<button class="' +
         (i === p ? "on" : "") +
         '" onclick="go(' +
         i +
         ')">' +
-        t +
+        tabs[i] +
         "</button>",
     )
     .join("");
@@ -283,7 +284,7 @@ function go(p) {previewState=null;backgroundDirty=false;
     " &nbsp; / &nbsp; " +
     (x.key === config.demo ? "SIMULATED DATA" : "DEVICE STORAGE") +
     "</small><div id=view></div>";
-  [rankings, matches, pits, strategy, board, setup][p]();
+  [rankings, matches, pits, strategy, board, setup, charts][p]();
   window.scrollTo(0, 0);
   checkpoint();statusLive();
 }
@@ -388,7 +389,7 @@ function rankings() {
           "<div><div class=big>" + v + "</div><small>" + t + "</small></div>",
       )
       .join("") +
-    '</div></div><section><div class="row rankTabs"><button id=officialTab>Official standings</button><button id=scoutTab>Scouting rankings</button></div><div id=rankPane><details><summary>Performance trends</summary>' +
+    '</div></div><section><div class="row rankTabs"><button id=officialTab>Official standings</button><button id=scoutTab>Scouting rankings</button><button onclick="go(6)">Analytics</button></div><div id=rankPane><details><summary>Performance trends</summary>' +
     insights() +
     '</details><p><button onclick="exportStats()">Export analytics CSV</button></p><div class=row><h2>Team rankings</h2><input class=end id=search placeholder="Find team or robot type" oninput="rows();checkpoint()"><button onclick="go(3)">Compare ↗</button></div><p><small>Select a heading to sort. Auto and uptime show success rates. Points require every weighted field. SD measures consistency. Last 3 uses complete scores in the last three reports. Set weights in Setup.</small></p><div class=scroll id=table></div></div></section>';
   $("officialTab").onclick = () => switchView("official");
