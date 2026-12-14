@@ -5,13 +5,13 @@ function connectionPanel(){
  return `<section class=liveCard><h2>Live event</h2>
  <div class=row><b id=liveDetail></b><button onclick="wake(true)">Refresh now</button><button onclick="pauseTBA()">${feed?'Stop TBA updates':'Start TBA updates'}</button></div>
  <p>Import with a TBA read key once on the strategy laptop. While this tab is open, scores refresh every 30 seconds, rankings every minute and the schedule every two minutes.</p>
- <details ${room?'open':''}><summary>Team sync · Convex</summary>
+ <details ${room?'open':''}><summary>Team sync · Convex | v9.3</summary>
  <p>Use one host per event. Connect only to your team’s deployment. Connecting shares match reports, routes, scout names and pit notes. Robot photos and personal picklists stay on each device.</p>
  <div class=grid><label>Deployment URL<input id=cloudUrl type=url placeholder="https://your-team.convex.cloud" value="${esc(room?.url||localStorage.gryphonCloud||'https://adventurous-antelope-89.convex.cloud')}"></label>
- <label>Event<input id=cloudEvent value="${x.key===config.demo?'':esc(x.key)}" placeholder="2026new"></label>
+ <label>Event<input id=cloudEvent value="${x.key===config.demo?'':esc(x.key)}" placeholder="Enter event key"></label>
  <label>Team access code<input type=password id=cloudCode autocomplete=off placeholder="Scout or host code"></label></div>
  <div class=row><button class=blue onclick="connectRoom(false)">Join as scout</button><button onclick="connectRoom(true)">Publish as host</button><button onclick="disconnectRoom()">Disconnect</button></div>
- <small>Host shares event settings and TBA updates. Reconnect after reloading. Never enter a GitHub token, Convex deploy key or TBA key here.</small></details></section>`
+ <small>Use different, nonempty host and scout codes. Host shares event settings and TBA updates. Reconnect after reloading. Never enter a GitHub token, Convex deploy key or TBA key here.</small></details></section>`
 }
 function liveLabel(){
  const parts=[]

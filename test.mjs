@@ -26,7 +26,7 @@ const context = vm.createContext({
   alert: console.log,
   clock: () => Date.now(),
 });
-for (const [, name] of read("index.html").matchAll(/<script src="([^"]+)"/g))
+for (const [, name] of read("index.html").matchAll(/<script src="([^"?]+)(?:[?][^"]*)?"/g))
   if (name !== "install.js") vm.runInContext(read(name), context);
 await vm.runInContext(
   `(async()=>{

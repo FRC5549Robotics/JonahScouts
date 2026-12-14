@@ -21,7 +21,7 @@ const html = read("index.html")
     'src="logo.png"',
     'src="data:image/png;base64,' + read("logo.png", "base64") + '"',
   )
-  .replace(/<script src="([^"]+)"><\/script>/g, (_, file) =>
+  .replace(/<script src="([^"?]+)(?:[?][^"]*)?"><\/script>/g, (_, file) =>
     file === "install.js"
       ? ""
       : "<script>\n" +
@@ -35,4 +35,4 @@ const html = read("index.html")
       read("vendor/jsQR-LICENSE.txt") +
       "</script></html>",
   );
-writeFileSync(new URL("../Gryphon-v9.1.html", import.meta.url), html);
+writeFileSync(new URL("../Gryphon-v9.3.html", import.meta.url), html);

@@ -28,7 +28,7 @@ function device(isHost=false){
  const mock={transaction(){const tx={objectStore:()=>({put:o=>{mock.saved=structuredClone(o);queueMicrotask(()=>tx.oncomplete())}})};return tx}}
  const context=vm.createContext({fetch,TextEncoder,console,URL,structuredClone,localStorage:{},window:{addEventListener(){}},document:{addEventListener(){},getElementById(){return null}},indexedDB:{open:()=>({})},snapshot:JSON.parse(read('events/2026new.json')),mock,call,auth:isHost?host:scout,isHost})
  const run=code=>vm.runInContext(code,context)
- for(const [,file] of read('index.html').matchAll(/<script src="([^"]+)"/g))if(file!=='install.js')run(read(file))
+ for(const [,file] of read('index.html').matchAll(/<script src="([^"?]+)(?:[?][^"]*)?"/g))if(file!=='install.js')run(read(file))
  run(`x=normalize(snapshot);db=mock;editing=true;path=[[[.1,.2]]];room={event:x.key,code:auth,host:isHost,known:new Map(),version:0,after:0,ties:new Set()}`)
  return {run,sync:()=>run('exchange(room,call)')}
 }
