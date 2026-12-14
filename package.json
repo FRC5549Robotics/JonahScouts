@@ -1,0 +1,14 @@
+{
+  "name": "gryphon-5549",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node test.mjs && node test-live.mjs",
+    "dev": "convex dev",
+    "deploy": "convex deploy",
+    "portable": "node standalone.mjs"
+  },
+  "dependencies": {
+    "convex": "^1.25.0"
+  }
+}
