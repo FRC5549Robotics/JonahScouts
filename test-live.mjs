@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import assert from 'node:assert/strict'
 const read=name=>fs.readFileSync(new URL(name,import.meta.url),'utf8')
 for(const file of ['convex/schema.js','convex/live.js']) assert.doesNotMatch(read(file),/v\.(string|number)\b(?!\()/,file)
-const host='host-example-only-123456789',scout='scout-example-only-123456789'
+const host='host-test',scout='scout-test'
 const srv=vm.createContext({process:{env:{GRYPHON_HOST:host,GRYPHON_SCOUT:scout}},ConvexError:Error,query:o=>o.handler,mutation:o=>o.handler,v:{string(){},number(){}}})
 vm.runInContext(read('convex/live.js').replace(/^import .*$/gm,'').replaceAll('export const ','var '),srv)
 let tables={meets:[],observations:[]}
@@ -32,6 +32,7 @@ function device(isHost=false){
  run(`x=normalize(snapshot);db=mock;editing=true;path=[[[.1,.2]]];room={event:x.key,code:auth,host:isHost,known:new Map(),version:0,after:0,ties:new Set()}`)
  return {run,sync:()=>run('exchange(room,call)')}
 }
+await assert.rejects(call({event,code:' '},'read',{after:0,version:0}),/code/)
 const lead=device(true),phones=Array.from({length:6},()=>device())
 await assert.rejects(call({event,code:'bad'},'read',{after:0,version:0}),/code/)
 await assert.rejects(call({event,code:scout},'publish',{setup:'{}',form:'xyz'}),/code/)

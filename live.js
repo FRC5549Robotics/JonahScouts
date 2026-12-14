@@ -114,7 +114,9 @@ function disconnectRoom(){
 }
 function connectRoom(host){
  const url=$('cloudUrl').value.trim().replace(/\/$/,''),event=$('cloudEvent').value.trim().toLowerCase(),code=$('cloudCode').value.trim()
- if(!/^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)?\.convex\.cloud$/.test(url)||! /^\d{4}[a-z][a-z0-9_-]{0,35}$/.test(event)||code.length<20)return say('Check the Convex URL, event and team code (20+ characters).')
+ if(!/^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)?\.convex\.cloud$/.test(url))return say('Enter the HTTPS deployment URL ending in .convex.cloud.')
+ if(!/^\d{4}[a-z][a-z0-9_-]{0,35}$/.test(event))return say('Enter an event key such as 2026new.')
+ if(!code)return say(host?'Enter your host code.':'Enter your scout code.')
  if(host&&(x.key!==event||!ids().length))return say('Import and select the event before hosting.')
  if(event!==x.key&&editing)return
  $('cloudCode').value='';localStorage.gryphonCloud=url

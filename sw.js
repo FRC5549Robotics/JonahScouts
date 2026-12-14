@@ -1,5 +1,5 @@
 const prefix = "gryphon:" + self.registration.scope;
-const version = prefix + "v9.1";
+const version = prefix + "v9.2";
 const assets = [
   "./",
   "index.html",

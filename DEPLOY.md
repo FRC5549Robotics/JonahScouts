@@ -20,7 +20,7 @@ From the extracted source directory use Node 22 or later and run:
     npm install
     npx convex dev
 
-Sign in and create or select a dedicated deployment. Leave the development command running during setup. In the Convex dashboard set GRYPHON_HOST and GRYPHON_SCOUT to two different random strings, each at least 20 characters. Generate them privately using a password manager. Share only the scout code with scouts. Use the host code on one trusted device. These are shared team codes, not individual accounts. Either code can read all uploaded observations, names and notes and submit edits. The host code also controls event setup. Rotate codes after events. Do not use a Convex deploy key in the app.
+Sign in and create or select a dedicated deployment. Leave the development command running during setup. In the Convex dashboard set GRYPHON_HOST and GRYPHON_SCOUT to two different nonempty codes without leading or trailing spaces. Long random codes are strongly recommended because anyone with a code can access team reports. Generate them privately using a password manager. Share only the scout code with scouts. Use the host code on one trusted device. These are shared team codes, not individual accounts. Either code can read all uploaded observations, names and notes and submit edits. The host code also controls event setup. Rotate codes after events. Do not use a Convex deploy key in the app.
 
 Use npm run deploy for production. Configure the same two variable names separately in production. Copy the production deployment URL ending in .convex.cloud. Check all devices use that exact same URL. No GitHub tokens are required on scouting devices.
 

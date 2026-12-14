@@ -5,7 +5,8 @@ function reject(msg){throw new ConvexError(msg)}
 function authorize(a,host=false){
  if(!/^\d{4}[a-z][a-z0-9_-]{0,35}$/.test(a.event))reject('Invalid event')
  const admin=process.env.GRYPHON_HOST,scout=process.env.GRYPHON_SCOUT
- if(!admin||!scout||admin===scout||Math.min(admin.length,scout.length)<20)reject('Configure two distinct team codes')
+ if(!admin?.trim()||!scout?.trim()||admin.trim()===scout.trim())reject('Set different nonempty host and scout codes in Convex')
+ if(!a.code.trim())reject('Enter a team code')
  if(a.code!==admin&&(host||a.code!==scout))reject('Check team code')
 }
 const meet=(ctx,a)=>ctx.db.query('meets').withIndex('event',q=>q.eq('event',a.event)).unique()
